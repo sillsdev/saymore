@@ -23,21 +23,24 @@ namespace SayMore.Model
 		private static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(50);
 
 		private readonly Func<string, IEnumerable<string>> _search;
-		private readonly Action<Action> _runOnUiThread;
+		private readonly Action<Action> _postToUiThread;
 		private int _generation;
 
 		/// ------------------------------------------------------------------------------------
 		/// <param name="search">The (synchronous, potentially slow) search function, e.g.
 		/// MetadataSearch.SearchSessions. Called on a background thread.</param>
-		/// <param name="runOnUiThread">Marshals an action back to the UI thread (e.g. via
+		/// <param name="postToUiThread">Marshals an action back to the UI thread (e.g. via
 		/// Control.BeginInvoke). In production, this must actually dispatch back to the UI
-		/// thread, since onResults callbacks passed to Search are expected to touch UI state.</param>
+		/// thread, since onResults callbacks passed to Search are expected to touch UI state.
+		/// Invoked at most once per search attempt: after the background search for that
+		/// attempt returns without faulting, and only if no newer search has superseded it
+		/// in the meantime.</param>
 		/// ------------------------------------------------------------------------------------
 		public AsyncMetadataSearch(Func<string, IEnumerable<string>> search,
-			Action<Action> runOnUiThread)
+			Action<Action> postToUiThread)
 		{
 			_search = search;
-			_runOnUiThread = runOnUiThread;
+			_postToUiThread = postToUiThread;
 		}
 
 		/// ------------------------------------------------------------------------------------
@@ -96,7 +99,7 @@ namespace SayMore.Model
 					return Task.CompletedTask;
 				}
 
-				_runOnUiThread(() =>
+				_postToUiThread(() =>
 				{
 					if (generation == _generation)
 						onResults(task.Result);

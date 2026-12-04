@@ -583,6 +583,30 @@ namespace SayMore
 
 			_applicationContainer.CloseSplashScreen();
 
+			if (CloudFileExceptionHelper.IsCloudFileProviderUnavailable(error))
+			{
+				// This isn't a bug to report to the developers: the project's files are (still)
+				// unavailable after our brief retry, most likely because it lives in a
+				// cloud-synced folder (OneDrive, Dropbox, etc.) whose sync client isn't running
+				// or hasn't finished syncing. Leave the project in the MRU list, since trying
+				// again once the sync service is ready will probably just work.
+				var cloudMsg = Format(LocalizationManager.GetString("MainWindow.CloudFileProviderUnavailableMsg",
+					"{0} could not open the {1} project because some of its files are currently " +
+					"unavailable. This can happen when a project is stored in a folder that syncs " +
+					"with OneDrive, Dropbox, or a similar service, and that service is not currently " +
+					"running or has not finished syncing. Make sure the sync service is running and " +
+					"try again.\r\n\r\nFor best reliability, we recommend keeping your working SayMore " +
+					"projects on a local drive rather than a cloud-synced folder.",
+					"Param 0: \"SayMore\" (application name); Param 1: project name"),
+					Application.ProductName, Path.GetFileNameWithoutExtension(projectPath));
+
+				Logger.WriteEvent(cloudMsg);
+				Logger.WriteEvent("Details:\r\n{0}", error);
+
+				ErrorReport.NotifyUserOfProblem(new ShowAlwaysPolicy(), cloudMsg);
+				return;
+			}
+
 			var msg = Format(LocalizationManager.GetString("MainWindow.LoadingProjectErrorMsg",
 				"{0} had a problem loading the {1} project. Please report this problem " +
 				"to the developers by clicking 'Details' below."),

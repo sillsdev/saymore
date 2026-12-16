@@ -610,8 +610,17 @@ namespace SayMore
 					return;
 				}
 
-				var projectPath = Project.ResolveProjectSettingsPath(dlg.Model.ProjectSettingsFilePath);
-				if (File.Exists(projectPath) && OpenProjectWindow(projectPath))
+				var projectPath = dlg.Model.ProjectSettingsFilePath;
+				if (!dlg.Model.IsNewProject)
+				{
+					// Opening an existing project (recent-projects click or browse dialog): resolve
+					// and verify it exists before opening, same as the other startup entry points.
+					projectPath = Project.ResolveProjectSettingsPath(projectPath);
+					if (!File.Exists(projectPath))
+						continue;
+				}
+
+				if (OpenProjectWindow(projectPath))
 					return;
 			}
 		}

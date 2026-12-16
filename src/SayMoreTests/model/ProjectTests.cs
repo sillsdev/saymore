@@ -248,6 +248,31 @@ namespace SayMoreTests.Model
 		}
 
 		[Test, Apartment(ApartmentState.STA)]
+		public void ResolveProjectSettingsPath_NotFoundAnywhereWithDotSegment_ReturnsFullyNormalizedPath()
+		{
+			var originalSetting = Settings.Default.DefaultFolderForNewProjects;
+			Settings.Default.DefaultFolderForNewProjects = _parentFolder.Path;
+			try
+			{
+				// A leading ".\" segment would otherwise survive a plain Combine, producing a path
+				// string that doesn't match the canonical path to the same file - e.g. a different
+				// single-instance mutex ID (Program.ObtainTokenForThisProject) for what is actually
+				// the same project opened by its normal, already-rooted path.
+				var dotSegmentPath = Path.Combine(".", "rootlessProj",
+					"rootlessProj." + Project.ProjectSettingsFileExtension);
+
+				var resolved = Project.ResolveProjectSettingsPath(dotSegmentPath);
+
+				Assert.AreEqual(Path.Combine(_parentFolder.Path, "rootlessProj",
+					"rootlessProj." + Project.ProjectSettingsFileExtension), resolved);
+			}
+			finally
+			{
+				Settings.Default.DefaultFolderForNewProjects = originalSetting;
+			}
+		}
+
+		[Test, Apartment(ApartmentState.STA)]
 		public void Constructor_RootlessSettingsPathExistsRelativeToCwd_ResolvesThereInstead()
 		{
 			var originalSetting = Settings.Default.DefaultFolderForNewProjects;

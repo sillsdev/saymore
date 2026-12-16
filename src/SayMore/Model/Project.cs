@@ -712,7 +712,7 @@ namespace SayMore.Model
 				if (File.Exists(cwdRelativePath))
 					return cwdRelativePath;
 
-				return Combine(DefaultProjectsFolder, settingsFilePath);
+				return GetFullPath(Combine(DefaultProjectsFolder, settingsFilePath));
 			}
 			catch (Exception e) when (e is ArgumentException or PathTooLongException or NotSupportedException)
 			{

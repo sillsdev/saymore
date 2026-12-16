@@ -690,7 +690,7 @@ namespace SayMore.Model
 				{
 					return Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "SayMore");
 				}
-				return Settings.Default.DefaultFolderForNewProjects;
+				return GetFullPath(Settings.Default.DefaultFolderForNewProjects);
 			}
 		}
 

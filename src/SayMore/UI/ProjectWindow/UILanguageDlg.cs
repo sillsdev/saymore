@@ -297,9 +297,14 @@ namespace SayMore.UI.ProjectWindow
 		/// ------------------------------------------------------------------------------------
 		private void _btnReset_Click(object sender, EventArgs e)
 		{
-			_preAutoBumpScalePercent = GetScalePercent(_numUpDownScale.Value);
+			// A user-initiated Reset is itself the deliberate choice -- not a bump this code
+			// made on the user's behalf -- so it must leave nothing behind for a later language
+			// switch to "undo". Marking it as a bump let ResolveScaleForLanguageChange restore
+			// the pre-Reset value on the very next switch between two languages with the same
+			// recommendation, silently reverting the Reset the user just asked for.
+			_preAutoBumpScalePercent = null;
+			_scaleWasAutoBumped = false;
 			SetScaleValue(GetResetTargetValue(GetRecommendedScaleForSelectedLanguage()));
-			_scaleWasAutoBumped = true;
 			UpdateResetButtonEnabled();
 		}
 

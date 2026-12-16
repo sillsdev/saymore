@@ -101,8 +101,16 @@ namespace SayMore.UI.ComponentEditors
 				// outside itself -- e.g. UITextScaler.ScaleChanged -- would stay registered,
 				// keeping the page and everything it references reachable indefinitely.
 				// Disposing a page removes it from TabPages, so this drains the collection.
+				// Each page's own EditorProvider.Control outlives this rebuild -- the same
+				// EditorProviders this ComponentEditorsTabControl was constructed with are about
+				// to be re-hosted in fresh pages below -- so it's detached first rather than left
+				// to cascade-dispose along with the page.
 				while (TabPages.Count > 0)
-					TabPages[0].Dispose();
+				{
+					var page = (ComponentEditorTabPage) TabPages[0];
+					page.DetachEditorControl();
+					page.Dispose();
+				}
 
 				foreach (var editor in EditorProviders.Where(ep => ep.IsOKToShow))
 				{

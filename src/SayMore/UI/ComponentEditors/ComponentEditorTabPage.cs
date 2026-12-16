@@ -89,18 +89,28 @@ namespace SayMore.UI.ComponentEditors
 		}
 
 		/// ------------------------------------------------------------------------------------
+		/// <summary>
+		/// Detaches EditorProvider.Control from this page without disposing it. For a page
+		/// being torn down only so the same, longer-lived EditorProvider can be re-hosted in a
+		/// freshly created page -- see ComponentEditorsTabControl.MakeAppropriateEditorsVisible,
+		/// whose EditorProviders outlive any single rebuild of its TabPages -- the caller detaches
+		/// the control this way before disposing the page, so the control remains valid for its
+		/// next host. A page whose provider is its own to dispose (e.g. one created fresh per
+		/// selection, with no other owner) is simply disposed directly instead, letting its
+		/// EditorProvider.Control go down with it.
+		/// </summary>
+		/// ------------------------------------------------------------------------------------
+		public void DetachEditorControl()
+		{
+			if (EditorProvider?.Control != null)
+				Controls.Remove(EditorProvider.Control);
+		}
+
+		/// ------------------------------------------------------------------------------------
 		protected override void Dispose(bool disposing)
 		{
-			if (disposing)
-			{
-				// EditorProvider.Control is a long-lived instance owned by FileType's own
-				// editor cache, reused across element selections -- not owned by this TabPage.
-				// Without removing it first, disposing this TabPage would cascade Dispose()
-				// onto it too, and the next selection that needs to show it again would throw
-				// ObjectDisposedException when re-adding it to a new TabPage.
-				if (EditorProvider?.Control != null)
-					Controls.Remove(EditorProvider.Control);
-			}
+			if (disposing && EditorProvider != null)
+				EditorProvider.TabTextChanged -= HandleEditorTextChanged;
 
 			base.Dispose(disposing);
 		}

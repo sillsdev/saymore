@@ -4809,7 +4809,7 @@
       </trans-unit>
       <trans-unit id="SessionsView.Transcription.StartAnnotatingTab.ConvertToStandardAudio._labelIntroduction.ForVideo">
         <source xml:lang="en">In order to annotate, SayMore needs to convert this video to WAV PCM audio. During the conversion process, a standard audio file will be created from the source and added to the session's file list. The name of the new audio file will be the same as the name of the source with the suffix "{0}" added to the end. The source file will remain unchanged in the session's file list.</source>
-        <target xml:lang="bo">འགྲེལ་བརྗོད་བཟོ་ཕྱིར་SayMore ཡིས་བརྙན་འདི་ WAV PCM སྒྲ་ལ་བསྒྱུར་དགོས་འདུག བསྒྱུར་བའི་གོ་རིམ་ཁྲོད་ཚད་ཅན་གྱི་སྒྲ་དེ་མ་ཕྱི་ནས་གསར་པར་བཟོས་རྗེས་དེ་སྡེ་ཚན་དེའི་ཡིག་ཆའི་ཐོ་གཞུང་ནང་འགོད་འགྲོ་བ་དང་། བཟོ་རྒྱུའི་སྒྲའི་ཡིག་ཆ་གསར་པ་དེའི་མིང་ནི་མ་ཕྱི་ཡིག་ཆའི་མིང་དང་གཅིག་པ་suffix"{1}"འདི་འདྲ་ཞིག་དང་མཉམ་དུ་གཤམ་ལ་འཇོག་ཡོང། མ་ཕྱི་དེ་ཡང་འགྱུར་བ་གང་ཡང་མ་བཏང་བར་སྡེ་ཚན་དེའི་ཡིག་ཆའི་ཐོ་གཞུང་ནང་རང་སོར་བཞག་ཡོད།</target>
+        <target xml:lang="bo">འགྲེལ་བརྗོད་བཟོ་ཕྱིར་SayMore ཡིས་བརྙན་འདི་ WAV PCM སྒྲ་ལ་བསྒྱུར་དགོས་འདུག བསྒྱུར་བའི་གོ་རིམ་ཁྲོད་ཚད་ཅན་གྱི་སྒྲ་དེ་མ་ཕྱི་ནས་གསར་པར་བཟོས་རྗེས་དེ་སྡེ་ཚན་དེའི་ཡིག་ཆའི་ཐོ་གཞུང་ནང་འགོད་འགྲོ་བ་དང་། བཟོ་རྒྱུའི་སྒྲའི་ཡིག་ཆ་གསར་པ་དེའི་མིང་ནི་མ་ཕྱི་ཡིག་ཆའི་མིང་དང་གཅིག་པ་suffix"{0}"འདི་འདྲ་ཞིག་དང་མཉམ་དུ་གཤམ་ལ་འཇོག་ཡོང། མ་ཕྱི་དེ་ཡང་འགྱུར་བ་གང་ཡང་མ་བཏང་བར་སྡེ་ཚན་དེའི་ཡིག་ཆའི་ཐོ་གཞུང་ནང་རང་སོར་བཞག་ཡོད།</target>
         <note>ID: SessionsView.Transcription.StartAnnotatingTab.ConvertToStandardAudio._labelIntroduction.ForVideo</note>
       </trans-unit>
       <trans-unit id="SessionsView.Transcription.StartAnnotatingTab.ConvertToStandardAudio._labelSourceFileName">

@@ -134,6 +134,34 @@ namespace SayMoreTests.UI.ComponentEditors
 		}
 
 		/// ------------------------------------------------------------------------------------
+		/// <summary>
+		/// A provider given to this tab control with no other owner -- e.g. a fresh editor
+		/// created for a single document selection, as SayMore.UI.Overview.ProjectDocsScreen
+		/// does -- has its Control disposed along with the whole tab control, since nothing
+		/// else will reuse it. Unlike MakeAppropriateEditorsVisible's rebuild, disposing the
+		/// whole control is never followed by re-hosting the same providers.
+		/// </summary>
+		/// ------------------------------------------------------------------------------------
+		[Test, Apartment(ApartmentState.STA)]
+		public void Dispose_TabControlDisposed_DisposesVisibleEditorControl()
+		{
+			var editorControl = new Panel();
+			var provider = new Mock<IEditorProvider>();
+			provider.SetupGet(p => p.Control).Returns(editorControl);
+			provider.SetupGet(p => p.TabText).Returns("Test Editor");
+			provider.SetupGet(p => p.ImageKey).Returns((string)null);
+			provider.SetupGet(p => p.IsOKToShow).Returns(true);
+
+			var tabControl = new ComponentEditorsTabControl("key", null,
+				new[] { provider.Object }, Color.White, Color.Black);
+
+			tabControl.Dispose();
+
+			Assert.IsTrue(editorControl.IsDisposed,
+				"Disposing the whole tab control must dispose a provider's Control that has no other owner.");
+		}
+
+		/// ------------------------------------------------------------------------------------
 		[Test, Apartment(ApartmentState.STA)]
 		public void Dispose_TabControlDisposed_NoLongerRespondsToScaleChanged()
 		{

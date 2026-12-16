@@ -89,21 +89,56 @@ namespace SayMoreTests.UI.ComponentEditors
 
 		/// ------------------------------------------------------------------------------------
 		/// <summary>
-		/// EditorProvider.Control is a long-lived instance owned by FileType's own editor cache,
-		/// reused across element selections -- not owned by this TabPage. Disposing the TabPage
-		/// must not cascade Dispose() onto it, or the next selection that needs to show it again
-		/// would throw ObjectDisposedException when re-adding it to a new TabPage.
+		/// A page whose EditorProvider.Control has no other owner -- e.g. one created fresh for
+		/// a single selection, as SayMore.UI.Overview.ProjectDocsScreen does -- is simply disposed
+		/// directly: its editor Control goes down with it, same as any other child control.
 		/// </summary>
 		/// ------------------------------------------------------------------------------------
 		[Test, Apartment(ApartmentState.STA)]
-		public void Dispose_PageDisposed_DoesNotDisposeEditorControl()
+		public void Dispose_PageDisposedWithoutDetachingEditorControl_DisposesEditorControl()
 		{
 			var tabPage = new ComponentEditorTabPage(_provider.Object, Color.Black);
 
 			tabPage.Dispose();
 
+			Assert.IsTrue(_editorControl.IsDisposed,
+				"Disposing a page whose editor control was never detached must dispose that control too.");
+		}
+
+		/// ------------------------------------------------------------------------------------
+		/// <summary>
+		/// EditorProvider.Control can be a long-lived instance owned by FileType's own editor
+		/// cache, reused across element selections -- not owned by this TabPage. A caller that
+		/// detaches it first (see ComponentEditorsTabControl.MakeAppropriateEditorsVisible) keeps
+		/// it valid for its next host, even after this page disposes.
+		/// </summary>
+		/// ------------------------------------------------------------------------------------
+		[Test, Apartment(ApartmentState.STA)]
+		public void Dispose_PageDisposedAfterDetachingEditorControl_DoesNotDisposeEditorControl()
+		{
+			var tabPage = new ComponentEditorTabPage(_provider.Object, Color.Black);
+
+			tabPage.DetachEditorControl();
+			tabPage.Dispose();
+
 			Assert.IsFalse(_editorControl.IsDisposed,
-				"Disposing the TabPage must not dispose the long-lived editor Control it hosted.");
+				"Disposing a page after detaching its editor control must not dispose that control.");
+		}
+
+		/// ------------------------------------------------------------------------------------
+		/// <summary>
+		/// A disposed page's HandleEditorTextChanged must not still be wired to its (possibly
+		/// still-live, possibly reused) EditorProvider.TabTextChanged -- otherwise a later text
+		/// change on that provider would try to set Text on this already-disposed page.
+		/// </summary>
+		/// ------------------------------------------------------------------------------------
+		[Test, Apartment(ApartmentState.STA)]
+		public void Dispose_PageDisposed_NoLongerRespondsToProvidersTabTextChanged()
+		{
+			var tabPage = new ComponentEditorTabPage(_provider.Object, Color.Black);
+			tabPage.Dispose();
+
+			Assert.DoesNotThrow(() => _provider.Raise(p => p.TabTextChanged += null, "New Text"));
 		}
 
 		/// ------------------------------------------------------------------------------------

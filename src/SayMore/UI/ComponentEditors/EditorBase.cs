@@ -59,7 +59,8 @@ namespace SayMore.UI.ComponentEditors
 			ControlRemoved += HandleControlRemoved;
 			Layout += HandleLayout;
 
-			_localizationManager?.UiLanguageChanged += HandleStringsLocalized;
+			if (_localizationManager != null)
+				_localizationManager.UiLanguageChanged += HandleStringsLocalized;
 			HandleStringsLocalized(null, EventArgs.Empty);
 
 			UITextScaler.ScaleChanged += HandleUiTextScaleChanged;
@@ -201,7 +202,8 @@ namespace SayMore.UI.ComponentEditors
 			base.OnHandleCreated(e);
 
 			var owningTabControl = FindParent<TabControl>(this);
-			owningTabControl?.VisibleChanged += (sender, args) => OnParentTabControlVisibleChanged();
+			if (owningTabControl != null)
+				owningTabControl.VisibleChanged += (sender, args) => OnParentTabControlVisibleChanged();
 
 			if (_setWorkingFontWhenHandleIsCreated)
 				SetWorkingLanguageFont();

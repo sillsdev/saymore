@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 using System.Windows.Forms.VisualStyles;
+using SayMore.Utilities;
 
 namespace SayMore.UI.ComponentEditors
 {
@@ -63,6 +64,13 @@ namespace SayMore.UI.ComponentEditors
 		}
 
 		/// ------------------------------------------------------------------------------------
+		/// <summary>
+		/// No separate live-rescale wiring needed here: TabPage derives from Panel, so once this
+		/// page's TabControl ancestor is reached (see ComponentEditorsTabControl.ApplyScale),
+		/// UITextScaler's generic recursive switch reaches this page -- and, through it, the
+		/// hosted editor Control -- on its own via the ordinary Panel case.
+		/// </summary>
+		/// ------------------------------------------------------------------------------------
 		public void SetProvider(IEditorProvider provider)
 		{
 			if (EditorProvider != null)
@@ -76,6 +84,35 @@ namespace SayMore.UI.ComponentEditors
 			control.Dock = DockStyle.Fill;
 			Controls.Add(control);
 			ImageKey = EditorProvider.ImageKey;
+
+			control.ScaleUIFont();
+		}
+
+		/// ------------------------------------------------------------------------------------
+		/// <summary>
+		/// Detaches EditorProvider.Control from this page without disposing it. For a page
+		/// being torn down only so the same, longer-lived EditorProvider can be re-hosted in a
+		/// freshly created page -- see ComponentEditorsTabControl.MakeAppropriateEditorsVisible,
+		/// whose EditorProviders outlive any single rebuild of its TabPages -- the caller detaches
+		/// the control this way before disposing the page, so the control remains valid for its
+		/// next host. A page whose provider is its own to dispose (e.g. one created fresh per
+		/// selection, with no other owner) is simply disposed directly instead, letting its
+		/// EditorProvider.Control go down with it.
+		/// </summary>
+		/// ------------------------------------------------------------------------------------
+		public void DetachEditorControl()
+		{
+			if (EditorProvider?.Control != null)
+				Controls.Remove(EditorProvider.Control);
+		}
+
+		/// ------------------------------------------------------------------------------------
+		protected override void Dispose(bool disposing)
+		{
+			if (disposing && EditorProvider != null)
+				EditorProvider.TabTextChanged -= HandleEditorTextChanged;
+
+			base.Dispose(disposing);
 		}
 
 		/// ------------------------------------------------------------------------------------

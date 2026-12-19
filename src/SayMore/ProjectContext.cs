@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Xml;
 using Autofac;
 using DesktopAnalytics;
@@ -15,6 +16,7 @@ using SayMore.Properties;
 using SayMore.UI.ElementListScreen;
 using SayMore.UI.Overview;
 using SayMore.UI.ProjectWindow;
+using SayMore.Utilities;
 using SIL.IO;
 using SIL.Reporting;
 
@@ -178,19 +180,27 @@ namespace SayMore
 
 		private static XmlDocument LoadXmlDocument(string xmlFile)
 		{
-			var doc = new XmlDocument();
-			using var reader = XmlReader.Create(xmlFile);
-			try
+			// A file in a cloud-synced folder (OneDrive, Dropbox, etc.) can throw here if the
+			// sync provider isn't running yet to hydrate it. A short retry gives it a moment to
+			// come up before we give up on the whole project load.
+			return RetryHelper.RetryOnceIfTransient(() =>
 			{
-				doc.Load(reader);
-			}
-			catch (XmlException e)
-			{
-				Logger.WriteError($"Error loading {xmlFile}", e);
-				throw;
-			}
+				var doc = new XmlDocument();
+				using var reader = XmlReader.Create(xmlFile);
+				try
+				{
+					doc.Load(reader);
+				}
+				catch (XmlException e)
+				{
+					Logger.WriteError($"Error loading {xmlFile}", e);
+					throw;
+				}
 
-			return doc;
+				return doc;
+			},
+			CloudFileExceptionHelper.IsCloudFileProviderUnavailable,
+			() => Thread.Sleep(TimeSpan.FromSeconds(3)));
 		}
 
 		private static void LoadContributors(XmlNode xmlDoc, SortedSet<string> namesList, SortedSet<string> nameRolesList, StringBuilder contributorLists)

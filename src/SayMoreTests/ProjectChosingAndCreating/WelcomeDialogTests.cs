@@ -1,5 +1,7 @@
+using System.IO;
 using NUnit.Framework;
 using SayMore.UI.ProjectChoosingAndCreating;
+using SIL.TestUtilities;
 
 namespace SayMoreTests.ProjectChoosingAndCreating
 {
@@ -15,6 +17,27 @@ namespace SayMoreTests.ProjectChoosingAndCreating
 		{
 			_viewModel = new WelcomeDialogViewModel();
 			SIL.Reporting.ErrorReport.IsOkToInteractWithUser = false;
+		}
+
+		/// ------------------------------------------------------------------------------------
+		[Test]
+		public void SetRequestedPath_SetsIsNewProjectAndComputedPath()
+		{
+			using (var parent = new TemporaryFolder("WelcomeDialogTests_SetRequestedPath"))
+			{
+				_viewModel.SetRequestedPath(parent.Path, "newkid");
+				Assert.That(_viewModel.IsNewProject, Is.True);
+				Assert.That(_viewModel.ProjectSettingsFilePath,
+					Is.EqualTo(Path.Combine(parent.Path, "newkid", "newkid.sprj")));
+			}
+		}
+
+		/// ------------------------------------------------------------------------------------
+		[Test]
+		public void ProjectSettingsFilePath_SetDirectly_IsNewProjectIsFalse()
+		{
+			_viewModel.ProjectSettingsFilePath = @"C:\some\existing\project.sprj";
+			Assert.That(_viewModel.IsNewProject, Is.False);
 		}
 
 		/* Why is all this commented out? At the moment, the dialog doesn't do much...

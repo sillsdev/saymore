@@ -22,6 +22,12 @@ namespace SayMore.UI.ProjectChoosingAndCreating
 
 		public string ProjectSettingsFilePath { get; set; }
 
+		// True if ProjectSettingsFilePath was set by SetRequestedPath (the user chose to create
+		// a new project), as opposed to being set to an existing project's path (opened via the
+		// recent-projects list or the "browse for an existing project" dialog). The settings file
+		// at ProjectSettingsFilePath is not expected to exist yet when this is true.
+		public bool IsNewProject { get; private set; }
+
 		/// ------------------------------------------------------------------------------------
 //		public bool CreateNewProject(string prjFolder)
 //		{
@@ -84,6 +90,7 @@ namespace SayMore.UI.ProjectChoosingAndCreating
 		public void SetRequestedPath(string parentFolderPath, string newProjectName)
 		{
 			ProjectSettingsFilePath = Project.ComputePathToSettings(parentFolderPath, newProjectName);
+			IsNewProject = true;
 		}
 	}
 }

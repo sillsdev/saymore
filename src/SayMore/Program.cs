@@ -43,6 +43,14 @@ namespace SayMore
 {
 	static class Program
 	{
+		static Program()
+		{
+			// Invalidate the cached scaled font so it gets recomputed from the current
+			// UITextScale setting the next time it's requested, rather than staying frozen
+			// at whatever the scale was when it was first computed.
+			UITextScaler.ScaleChanged += (sender, e) => _scaledDialogFont = null;
+		}
+
 		public const string kCompanyAbbrev = "SIL";
 		public const int kFileLoadError = 13;
 
@@ -57,6 +65,7 @@ namespace SayMore
 		private static string _pathOfLoadedProjectFile;
 		private static ApplicationContainer _applicationContainer;
 		private static Font _dialogFont;
+		private static Font _scaledDialogFont;
 
 		public delegate void PersonMetadataChangedHandler();
 		public static event PersonMetadataChangedHandler PersonDataChanged;
@@ -92,7 +101,7 @@ namespace SayMore
 			// Don't use SystemFonts.DefaultFont because that always returns "Microsoft Sans Serif"
 			// and SystemFonts.DialogFont always returns "Tahoma", regardless of OS.
 			// See: https://benhollis.net/blog/2007/04/11/setting-the-correct-default-font-in-net-windows-forms-apps/
-			_dialogFont = new Font(SystemFonts.MessageBoxFont, FontStyle.Regular);
+			DialogFont = new Font(SystemFonts.MessageBoxFont, FontStyle.Regular);
 
 			Application.EnableVisualStyles();
 			Application.SetCompatibleTextRenderingDefault(false);
@@ -158,8 +167,7 @@ namespace SayMore
 					{
 						ErrorReport.NotifyUserOfProblem("We apologize for the inconvenience, but to complete this upgrade, SayMore needs to exit. Please run it again to complete the upgrade.");
 
-						var s = Application.LocalUserAppDataPath;
-						s = s.Substring(0, s.IndexOf("Local", StringComparison.InvariantCultureIgnoreCase) + 5);
+						var s = GetFolderPath(LocalApplicationData);
 						path = s.CombineForPath("SayMore", "SayMore.Settings");
 						File.Delete(path);
 
@@ -229,7 +237,7 @@ namespace SayMore
 				var args = GetCommandLineArgs();
 				if (args.Length > 1)
 				{
-					var possibleProjFile = args[1];
+					var possibleProjFile = Project.ResolveProjectSettingsPath(args[1]);
 					startedWithCommandLineProject =
 						possibleProjFile.EndsWith(Settings.Default.ProjectFileExtension) &&
 							File.Exists(possibleProjFile) &&
@@ -389,8 +397,7 @@ namespace SayMore
 		{
 			get
 			{
-				var s = Application.LocalUserAppDataPath;
-				s = s.Substring(0, s.IndexOf("Local", StringComparison.InvariantCultureIgnoreCase) + 5);
+				var s = GetFolderPath(LocalApplicationData);
 				return Path.Combine(s, "SayMore", "lastFilePath.txt");
 			}
 		}
@@ -464,7 +471,41 @@ namespace SayMore
 			Path.Combine(SilCommonDataFolder, Application.ProductName);
 
 		/// ------------------------------------------------------------------------------------
-		public static Font DialogFont => _dialogFont ?? SystemFonts.MessageBoxFont;
+		public static Font DialogFont
+		{
+			get => _dialogFont ?? SystemFonts.MessageBoxFont;
+			set
+			{
+				_dialogFont = value;
+				SetScaledDialogFont();
+			}
+		}
+
+		public static Font ScaledDialogFont
+		{
+			get
+			{
+				if (_scaledDialogFont == null)
+					SetScaledDialogFont();
+
+				return _scaledDialogFont;
+			}
+		}
+
+		private static void SetScaledDialogFont()
+		{
+			try
+			{
+				_scaledDialogFont = new Font(DialogFont.FontFamily,
+					DialogFont.Size * UITextScaler.ClampScalePercent(Settings.Default.UITextScale) / 100f,
+					DialogFont.Style, DialogFont.Unit);
+			}
+			catch (Exception e)
+			{
+				ErrorReport.ReportNonFatalException(e);
+				_scaledDialogFont = DialogFont;
+			}
+		}
 
 		/// ------------------------------------------------------------------------------------
 		private static void StartUpShellBasedOnMostRecentUsedIfPossible()
@@ -475,10 +516,11 @@ namespace SayMore
 			// nothing... as in the app. is not launched. Therefore, running SayMore with the
 			// 'nl' command-line option will also suppress loading the last project.
 			var noLoadArg = GetCommandLineArgs().FirstOrDefault(a => "-nl-NL/nl/NL".Contains(a));
+			var latestProjectPath = MruFiles.Latest == null ? null : Project.ResolveProjectSettingsPath(MruFiles.Latest);
 
-			if (MruFiles.Latest == null || !File.Exists(MruFiles.Latest) ||
+			if (latestProjectPath == null || !File.Exists(latestProjectPath) ||
 				(Control.ModifierKeys == Keys.Shift) || noLoadArg != null ||
-				!OpenProjectWindow(MruFiles.Latest))
+				!OpenProjectWindow(latestProjectPath))
 			{
 				//since the message pump hasn't started yet, show the UI for choosing when it is
 				Application.Idle += ChooseAnotherProject;
@@ -635,7 +677,17 @@ namespace SayMore
 					return;
 				}
 
-				if (OpenProjectWindow(dlg.Model.ProjectSettingsFilePath))
+				var projectPath = dlg.Model.ProjectSettingsFilePath;
+				if (!dlg.Model.IsNewProject)
+				{
+					// Opening an existing project (recent-projects click or browse dialog): resolve
+					// and verify it exists before opening, same as the other startup entry points.
+					projectPath = Project.ResolveProjectSettingsPath(projectPath);
+					if (!File.Exists(projectPath))
+						continue;
+				}
+
+				if (OpenProjectWindow(projectPath))
 					return;
 			}
 		}

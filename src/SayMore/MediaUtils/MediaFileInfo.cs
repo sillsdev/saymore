@@ -128,7 +128,7 @@ namespace SayMore.Media
 				if (silAudio != null)
 				{
 					Debug.Assert(silMediaInfo.AnalysisData.PrimaryAudioStream != null);
-					var bitRate = silMediaInfo.AnalysisData.PrimaryAudioStream.BitRate;
+					var bitRate = silMediaInfo.AnalysisData.PrimaryAudioStream.BitRate ?? 0;
 					if (bitRate == 0 && silAudio.BitDepth > 0)
 						bitRate = silAudio.BitDepth * silAudio.SamplesPerSecond * silAudio.ChannelCount;
 					audio = new AudioInfo
@@ -150,12 +150,12 @@ namespace SayMore.Media
 					video = new VideoInfo
 					{
 						DurationInMilliseconds = (long)silMediaInfo.Video.Duration.TotalMilliseconds,
-						FramesPerSecond = (float)Math.Round(silMediaInfo.AnalysisData.PrimaryVideoStream.AvgFrameRate, 3),
-						AspectRatio = (float)Math.Round((double)silMediaInfo.AnalysisData.PrimaryVideoStream.Width /
-							silMediaInfo.AnalysisData.PrimaryVideoStream.Height, 3),
-						BitRate = (int)silMediaInfo.AnalysisData.PrimaryVideoStream.BitRate,
-						Height = silMediaInfo.AnalysisData.PrimaryVideoStream.Height,
-						Width = silMediaInfo.AnalysisData.PrimaryVideoStream.Width,
+						FramesPerSecond = (float)Math.Round(silMediaInfo.AnalysisData.PrimaryVideoStream.AverageFrameRate, 3),
+						AspectRatio = (float)Math.Round((double)(silMediaInfo.AnalysisData.PrimaryVideoStream.Width ?? 0) /
+							(silMediaInfo.AnalysisData.PrimaryVideoStream.Height ?? 0), 3),
+						BitRate = (int)(silMediaInfo.AnalysisData.PrimaryVideoStream.BitRate ?? 0),
+						Height = silMediaInfo.AnalysisData.PrimaryVideoStream.Height ?? 0,
+						Width = silMediaInfo.AnalysisData.PrimaryVideoStream.Width ?? 0,
 						CodecInformation = silMediaInfo.AnalysisData.PrimaryVideoStream.CodecName,
 					};
 				}
@@ -463,19 +463,19 @@ namespace SayMore.Media
 				AppendRow(HtmlLabels.SampleAspectRatio, stream.SampleAspectRatio);
 				AppendRow(HtmlLabels.Width, stream.Width);
 				AppendRow(HtmlLabels.Height, stream.Height);
-				AppendRow(HtmlLabels.FrameRate, stream.FrameRate);
+				AppendRow(HtmlLabels.FrameRate, stream.RealFrameRate);
 				AppendRow(HtmlLabels.PixelFormat, stream.PixelFormat);
 				AppendRow(HtmlLabels.Rotation, stream.Rotation);
 				AppendStreamDispositionAndTagRows(stream);
 				CloseTable();
 			}
 
-			if (data.ErrorData != null && data.ErrorData.Count > 0)
+			if (data.StandardError != null && data.StandardError.Count > 0)
 			{
 				htmlBuilder.Append("  <h2>");
 				htmlBuilder.Append(HttpUtility.HtmlEncode(getLabel(HtmlLabels.ErrorData)));
 				htmlBuilder.AppendLine("  </h2>");
-				foreach (var errorLine in data.ErrorData)
+				foreach (var errorLine in data.StandardError)
 				{
 					htmlBuilder.Append("  <p>");
 					htmlBuilder.Append(HttpUtility.HtmlEncode(errorLine));

@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using SIL.Windows.Forms.Widgets;
 
 namespace SayMore.Utilities
 {
@@ -83,11 +84,14 @@ namespace SayMore.Utilities
 		/// Recursively finds every Button under root and shrinks its font to fit if the font a
 		/// generic scaling pass already assigned overruns the button's own ClientSize (minus the
 		/// given margin). This is intended primarily for use with controls we don't control (e.g.
-		/// a Form from a third-party package). Applying GetLargestFontThatFits to every Button 
+		/// a Form from a third-party package). Applying GetLargestFontThatFits to every Button
 		/// costs nothing extra for any whose box already fits its scaled font (the binary search's
 		/// first candidate is the full requested scale, so a Button that already fits is a same-
 		/// font no-op), and the sweep self-heals automatically if a Button that once needed
-		/// shrinking no longer does.
+		/// shrinking no longer does. A WrappingButton is left alone: it already grows its own
+		/// ClientSize to wrap a larger font onto additional lines, and GetLargestFontThatFits's
+		/// single-line measurement would read that taller, still-narrow box as a bad fit and
+		/// shrink the font back down, undoing the wrap.
 		/// </summary>
 		/// ------------------------------------------------------------------------------------
 		public static void ShrinkOversizedButtonsToFit(Control root, int desiredScalePercent,
@@ -95,7 +99,7 @@ namespace SayMore.Utilities
 		{
 			foreach (Control child in root.Controls)
 			{
-				if (child is Button button)
+				if (child is Button button && !(button is WrappingButton))
 					ShrinkButtonFontToFit(button, desiredScalePercent, margin);
 
 				if (child.Controls.Count > 0)

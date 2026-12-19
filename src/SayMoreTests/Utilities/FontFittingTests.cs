@@ -3,6 +3,7 @@ using System.Threading;
 using System.Windows.Forms;
 using NUnit.Framework;
 using SayMore.Utilities;
+using SIL.Windows.Forms.Widgets;
 
 namespace SayMoreTests.Utilities
 {
@@ -200,6 +201,44 @@ namespace SayMoreTests.Utilities
 				Assert.That(fittingButton.Font.Size, Is.EqualTo(unscaledFont.Size * 2f),
 					"A button whose box already fits the full requested scale must be left at " +
 					"that full scale, not shrunk.");
+			}
+		}
+
+		/// ------------------------------------------------------------------------------------
+		/// <summary>
+		/// A WrappingButton already resizes itself (taller, not wider) in response to a Font
+		/// change, so by the time the sweep sees it, its ClientSize has already grown to wrap
+		/// the scaled font onto additional lines. GetLargestFontThatFits only ever measures a
+		/// single line, so if the sweep didn't skip WrappingButton, it would read that tall,
+		/// still-narrow box as a bad fit and shrink the font back down, undoing the wrap.
+		/// </summary>
+		/// ------------------------------------------------------------------------------------
+		[Test, Apartment(ApartmentState.STA)]
+		public void ShrinkOversizedButtonsToFit_WrappingButtonWrapsOntoMultipleLines_LeavesFontAtFullRequestedScale()
+		{
+			using (var root = new Panel())
+			using (var wrappingButton = new WrappingButton
+			{
+				Text = "Check for Updates",
+				Font = new Font("Segoe UI", 8.25f),
+				MaximumSize = new Size(100, 0),
+			})
+			{
+				root.Controls.Add(wrappingButton);
+				var unscaledFont = wrappingButton.Font;
+				UITextScaler.GetOriginalFont(wrappingButton);
+
+				// Simulate ScaleUIFont's generic font-only pass already having run, which in
+				// turn triggers WrappingButton's own OnFontChanged handler to wrap the now-
+				// too-wide text onto additional lines within MaximumSize.Width.
+				wrappingButton.Font = new Font(unscaledFont.FontFamily, unscaledFont.Size * 2f, unscaledFont.Style);
+
+				FontFitting.ShrinkOversizedButtonsToFit(root, 200);
+
+				Assert.That(wrappingButton.Font.Size, Is.EqualTo(unscaledFont.Size * 2f),
+					"A WrappingButton manages its own size by wrapping onto additional lines, " +
+					"so the sweep must leave its font at the full requested scale instead of " +
+					"shrinking it back down to fit on one line.");
 			}
 		}
 	}

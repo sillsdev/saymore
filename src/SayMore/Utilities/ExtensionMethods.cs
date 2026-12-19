@@ -61,9 +61,9 @@ namespace SayMore.Utilities
 			// Unfortunately, just checking for a Video stream is not enough because ffProbe
 			// treats an embedded thumbnail jpeg as "video" (which is technically true).
 			return silMediaInfo.AnalysisData.PrimaryVideoStream != null &&
-				(silMediaInfo.AnalysisData.PrimaryVideoStream.BitRate > 0 || 
-					silMediaInfo.AnalysisData.PrimaryVideoStream.AvgFrameRate > 0 || 
-					silMediaInfo.AnalysisData.PrimaryVideoStream.FrameRate > 0);
+				(silMediaInfo.AnalysisData.PrimaryVideoStream.BitRate > 0 ||
+					silMediaInfo.AnalysisData.PrimaryVideoStream.AverageFrameRate > 0 ||
+					silMediaInfo.AnalysisData.PrimaryVideoStream.RealFrameRate > 0);
 		}
 
 		public static XElement GetXElement(this XmlNode node)

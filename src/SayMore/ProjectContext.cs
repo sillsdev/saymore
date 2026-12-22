@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Threading;
 using System.Xml;
 using Autofac;
 using DesktopAnalytics;
@@ -181,8 +180,12 @@ namespace SayMore
 		private static XmlDocument LoadXmlDocument(string xmlFile)
 		{
 			// A file in a cloud-synced folder (OneDrive, Dropbox, etc.) can throw here if the
-			// sync provider isn't running yet to hydrate it. A short retry gives it a moment to
-			// come up before we give up on the whole project load.
+			// sync provider isn't running yet to hydrate it. This runs on the UI thread (it's
+			// called while opening a project, before the window is shown), and this method is
+			// called once per session and metadata file, so we poll briefly rather than making
+			// a single long wait: most files that are going to rehydrate at all do so well
+			// under a second once the sync client is up, and polling lets us move on as soon
+			// as that happens instead of always blocking the UI for the full timeout.
 			return RetryHelper.Retry(() =>
 			{
 				var doc = new XmlDocument();
@@ -199,7 +202,7 @@ namespace SayMore
 
 				return doc;
 			},
-			CloudFileExceptionHelper.IsCloudFileProviderUnavailable, 3000);
+			CloudFileExceptionHelper.IsCloudFileProviderUnavailable, 100, 30);
 		}
 
 		private static void LoadContributors(XmlNode xmlDoc, SortedSet<string> namesList, SortedSet<string> nameRolesList, StringBuilder contributorLists)

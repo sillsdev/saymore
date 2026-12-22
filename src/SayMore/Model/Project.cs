@@ -536,7 +536,11 @@ namespace SayMore.Model
 				Environment.Exit(0);
 			}
 
-			var project = XElement.Load(SettingsFilePath);
+			// As in ProjectContext.LoadXmlDocument, a cloud-synced (OneDrive, Dropbox, etc.)
+			// settings file can throw here if the sync provider isn't running yet to hydrate
+			// it; poll briefly rather than failing on the very first file read of the project.
+			var project = RetryHelper.Retry(() => XElement.Load(SettingsFilePath),
+				CloudFileExceptionHelper.IsCloudFileProviderUnavailable, 100, 30);
 
 			var settingValue = GetStringSettingValue(project, kTranscriptionFont, null);
 			if (!string.IsNullOrEmpty(settingValue))

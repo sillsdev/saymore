@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using L10NSharp;
+using SayMore.Utilities;
 using SIL.Reporting;
 using ThreadState = System.Threading.ThreadState;
 
@@ -267,7 +268,12 @@ namespace SayMore.Model.Files.DataGathering
 
 				if (!ShouldStop && File.Exists(actualPath))
 				{
-					fileData = _fileDataFactory(actualPath);
+					// This runs on this gatherer's own background thread, so a short poll here
+					// (unlike on the UI thread) costs nothing but a little latency: it just
+					// gives a cloud-synced (OneDrive, Dropbox, etc.) file a moment to rehydrate
+					// instead of silently losing its data to the catch block below on the first try.
+					fileData = RetryHelper.Retry(() => _fileDataFactory(actualPath),
+						CloudFileExceptionHelper.IsCloudFileProviderUnavailable, 100, 30);
 
 					lock (((ICollection)_fileToDataDictionary).SyncRoot)
 					{

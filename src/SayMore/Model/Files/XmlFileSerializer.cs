@@ -255,33 +255,28 @@ namespace SayMore.Model.Files
 		{
 			var doc = new XmlDocument();
 
-			var giveUpTime = DateTime.Now.AddSeconds(4);
-
-			while (true)
+			try
 			{
-				try
+				// Poll for up to 4 seconds on a plain IOException (not a subclass like
+				// FileNotFoundException, which retrying won't fix). This is also what
+				// recovers a cloud-synced (OneDrive, Dropbox, etc.) file whose sync provider
+				// hasn't hydrated it yet: that failure surfaces as a plain IOException too.
+				RetryHelper.Retry(() =>
 				{
 					doc.Load(path);
-					break;
-				}
-				catch (IOException e)
-				{
-					if (e.GetType() != typeof(IOException))
-						throw;
-
-					if (DateTime.Now >= giveUpTime)
-					{
-						Logger.WriteEvent("IO Exception path: " + (path ?? "null"));
-						throw;
-					}
-
-					Thread.Sleep(100);
-				}
-				catch (XmlException xmlException)
-				{
-					// By default, XmlExceptions (or at least some of them) don't contain the path name.
-					throw new XmlException("Failed to load XML file: " + (path ?? "null"), xmlException);
-				}
+					return doc;
+				},
+				e => e.GetType() == typeof(IOException), 100, 41);
+			}
+			catch (IOException)
+			{
+				Logger.WriteEvent("IO Exception path: " + (path ?? "null"));
+				throw;
+			}
+			catch (XmlException xmlException)
+			{
+				// By default, XmlExceptions (or at least some of them) don't contain the path name.
+				throw new XmlException("Failed to load XML file: " + (path ?? "null"), xmlException);
 			}
 
 			return 	doc.ChildNodes[1];

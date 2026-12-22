@@ -147,9 +147,17 @@ namespace SayMore.Media.MPlayer
 			InvokeUIUpdate(ShowVideoThumbnailNow, nameof(HandleMediaPlaybackEnded));
 		}
 
+		/// ------------------------------------------------------------------------------------
+		/// <summary>
+		/// These view model events can arrive while this control has no window handle - for
+		/// example, a cached player whose handle was just torn down by a tab-page swap, or (on
+		/// the mplayer output-reading thread) a case where neither this control nor any ancestor
+		/// has a handle.
+		/// </summary>
+		/// ------------------------------------------------------------------------------------
 		private void InvokeUIUpdate(Action updateAction, string methodName)
 		{
-			this.SafeInvoke(updateAction, $"{GetType().Name}.{methodName}", IgnoreIfDisposed);
+			this.SafeInvoke(updateAction, $"{GetType().Name}.{methodName}", IgnoreAll);
 		}
 	}
 }

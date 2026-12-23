@@ -429,13 +429,11 @@ namespace SayMore.UI.ComponentEditors
 				LoadGenreList(_autoCompleteProvider, null);
 
 			NotifyWhenProjectIsSet();
-			SetAccessCodeListAndValue(kAccessProtocolNone, null);
 		}
 
 		protected override void OnCurrentProjectSet()
 		{
-			if (_accessOptions == null)
-				SetAccessProtocol();
+			SetAccessProtocol();
 			base.OnCurrentProjectSet();
 		}
 
@@ -554,35 +552,48 @@ namespace SayMore.UI.ComponentEditors
 		{
 			var currentAccessCode = _file.GetStringValue(SessionFileType.kAccessFieldName, string.Empty);
 
-			if (accessProtocol == kAccessProtocolNone || protocol == null)
+			// BindingHelper hooks _access's save handler to match its DropDownStyle at bind
+			// time (DropDownList vs. free-text DropDown), which this method can change. Without
+			// unbinding first, assigning DataSource/DropDownStyle/SelectedItem below can fire
+			// the handler that was hooked for the PREVIOUS session's combo state, writing a
+			// stray value to the file merely because the user switched to this session.
+			_binder.SetIsBound(_access, false);
+			try
 			{
-				_access.DataSource = null;
-				_access.DropDownStyle = ComboBoxStyle.DropDown;
-				_access.Text = currentAccessCode ?? string.Empty;
-				return;
+				if (accessProtocol == kAccessProtocolNone || protocol == null)
+				{
+					_access.DataSource = null;
+					_access.DropDownStyle = ComboBoxStyle.DropDown;
+					_access.Text = currentAccessCode ?? string.Empty;
+					return;
+				}
+
+				_access.DropDownStyle = ComboBoxStyle.DropDownList;
+
+				// get the saved list. use .ToList() to copy the list rather than modify the original
+				var choices = _accessOptions.ToList();
+
+				// is the selected item in the list
+				var found = choices.Any(i => i.ToString() == currentAccessCode);
+
+				if (!found)
+				{
+					choices.Insert(0, new AccessOption { OptionName = "-----" });
+					choices.Insert(0, new AccessOption { OptionName = currentAccessCode });
+				}
+
+				_access.DataSource = choices;
+				_access.DisplayMember = "DisplayMember";
+				_access.ValueMember = "ValueMember";
+
+				// select the current code
+				foreach (var item in _access.Items.Cast<object>().Where(item => ((AccessOption)item).ValueMember == currentAccessCode))
+					_access.SelectedItem = item;
 			}
-
-			_access.DropDownStyle = ComboBoxStyle.DropDownList;
-
-			// get the saved list. use .ToList() to copy the list rather than modify the original
-			var choices = _accessOptions.ToList();
-
-			// is the selected item in the list
-			var found = choices.Any(i => i.ToString() == currentAccessCode);
-
-			if (!found)
+			finally
 			{
-				choices.Insert(0, new AccessOption { OptionName = "-----" });
-				choices.Insert(0, new AccessOption { OptionName = currentAccessCode });
+				_binder.RebindControl(_access);
 			}
-
-			_access.DataSource = choices;
-			_access.DisplayMember = "DisplayMember";
-			_access.ValueMember = "ValueMember";
-
-			// select the current code
-			foreach (var item in _access.Items.Cast<object>().Where(item => ((AccessOption)item).ValueMember == currentAccessCode))
-				_access.SelectedItem = item;
 		}
 
 		/// ------------------------------------------------------------------------------------

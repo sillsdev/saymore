@@ -8,6 +8,7 @@ using SIL.Reporting;
 using SayMore.UI.LowLevelControls;
 using SIL.Windows.Forms;
 using SIL.Windows.Forms.Extensions;
+using static SIL.Windows.Forms.Extensions.ControlExtensions.ErrorHandlingAction;
 
 namespace SayMore.Media.MPlayer
 {
@@ -60,28 +61,30 @@ namespace SayMore.Media.MPlayer
 			_viewModel.MediaQueued += HandleMediaQueued;
 			_viewModel.PlaybackStarted -= HandleMediaPlayStarted;
 			_viewModel.PlaybackStarted += HandleMediaPlayStarted;
-			_viewModel.PlaybackPaused = delegate { Invoke((Action)HandlePlaybackPausedResumed); };
-			_viewModel.PlaybackResumed = delegate { Invoke((Action)HandlePlaybackPausedResumed); };
+			_viewModel.PlaybackPaused = delegate { InvokeUIUpdate(HandlePlaybackPausedResumed, nameof(_viewModel.PlaybackPaused)); };
+			_viewModel.PlaybackResumed = delegate { InvokeUIUpdate(HandlePlaybackPausedResumed, nameof(_viewModel.PlaybackResumed)); };
 			_viewModel.PlaybackPositionChanged = ViewModelPlaybackPositionChanged;
 		}
 
 		private void ViewModelPlaybackPositionChanged(float pos)
-        {
-            try
-            {
-                Invoke((Action<float>)(HandlePlaybackPositionChanged), pos);
-            }
-            catch (InvalidAsynchronousStateException e)
-            {
-                Logger.WriteError(e);
-            }
-            catch (ObjectDisposedException e)
-            {
-                Logger.WriteError(e);
-            }
-        }
+		{
+			InvokeUIUpdate(() => HandlePlaybackPositionChanged(pos), nameof(ViewModelPlaybackPositionChanged));
+		}
 
-        /// ------------------------------------------------------------------------------------
+		/// ------------------------------------------------------------------------------------
+		/// <summary>
+		/// These view model events can arrive while this control has no window handle - for
+		/// example, a cached player whose handle was just torn down by a tab-page swap, or (on
+		/// the mplayer output-reading thread) a case where neither this control nor any ancestor
+		/// has a handle.
+		/// </summary>
+		/// ------------------------------------------------------------------------------------
+		private void InvokeUIUpdate(Action updateAction, string methodName)
+		{
+			this.SafeInvoke(updateAction, $"{GetType().Name}.{methodName}", IgnoreAll);
+		}
+
+		/// ------------------------------------------------------------------------------------
 		private void SetupVolumePopup()
 		{
 			_videoPanel.Controls.Remove(_volumePopup);
@@ -122,7 +125,15 @@ namespace SayMore.Media.MPlayer
 		{
 			base.OnHandleCreated(e);
 			if (_viewModel != null)
+			{
 				SetUpViewModelEventHandlers();
+
+				// A MediaQueued update skipped while this control's handle was torn down (see
+				// InvokeUIUpdate) would otherwise leave the display showing a stale duration or
+				// a disabled slider until the next file is queued.
+				if (_viewModel.MediaInfo != null)
+					ResetDisplayForQueuedMedia();
+			}
 		}
 
 		/// ------------------------------------------------------------------------------------
@@ -260,19 +271,23 @@ namespace SayMore.Media.MPlayer
 		/// ------------------------------------------------------------------------------------
 		private void HandleMediaQueued(object sender, EventArgs e)
 		{
-			Invoke((Action)delegate {
-				
-				// Sometimes we get here when shutting down happens very quickly after, for
-				// example closing a dialog that was open from a ComponentFile command.
-				if (_sliderTime.IsDisposed)
-					return;
+			InvokeUIUpdate(ResetDisplayForQueuedMedia, nameof(HandleMediaQueued));
+		}
 
-				_sliderTime.SetValueWithoutEvent(0);
-				_sliderTime.Maximum = _viewModel.GetTotalMediaDuration();
-				_sliderTime.Enabled = true;
-				UpdateTimeDisplay(0);
-				UpdateButtons();
-			});
+		/// ------------------------------------------------------------------------------------
+		private void ResetDisplayForQueuedMedia()
+		{
+			// This can run after the control has already started disposing - e.g. right
+			// after a dialog opened by a ComponentFile command closes and tears this
+			// control down before this method's update to the display is delivered.
+			if (_sliderTime.IsDisposed)
+				return;
+
+			_sliderTime.SetValueWithoutEvent(0);
+			_sliderTime.Maximum = _viewModel.GetTotalMediaDuration();
+			_sliderTime.Enabled = true;
+			UpdateTimeDisplay(0);
+			UpdateButtons();
 		}
 
 		/// ------------------------------------------------------------------------------------
@@ -291,7 +306,7 @@ namespace SayMore.Media.MPlayer
 		/// ------------------------------------------------------------------------------------
 		private void HandleMediaPlayStarted(object sender, EventArgs e)
 		{
-			Invoke((Action)UpdateButtons);
+			InvokeUIUpdate(UpdateButtons, nameof(HandleMediaPlayStarted));
 		}
 
 		#endregion

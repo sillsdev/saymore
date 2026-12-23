@@ -252,7 +252,7 @@ namespace SayMore
 					Application.Run();
 					Settings.Default.Save();
 					_projectContext?.Project.ReportProgressIfAny();
-					Analytics.FlushClient();
+					SafelyFlushAnalytics(Analytics.FlushClient);
 					Logger.WriteEvent("SayMore shutting down");
 					if (s_countOfContiguousFirstChanceOutOfMemoryExceptions > 1)
 						Logger.WriteEvent("Total number of contiguous OutOfMemoryExceptions: {0}", s_countOfContiguousFirstChanceOutOfMemoryExceptions);
@@ -266,6 +266,27 @@ namespace SayMore
 					Sldr.Cleanup();
 					FileSyncHelper.RestartAllStoppedClients();
 				}
+			}
+		}
+
+		/// ------------------------------------------------------------------------------------
+		/// <summary>
+		/// DesktopAnalytics.SegmentClient.Flush() can throw a NullReferenceException if
+		/// analytics tracking was never enabled (its internal Segment client is only
+		/// constructed when tracking is turned on, but Flush() dereferences it
+		/// unconditionally). Flushing on shutdown is best-effort and must never prevent the
+		/// rest of shutdown (logging, project disposal) from completing.
+		/// </summary>
+		/// ------------------------------------------------------------------------------------
+		internal static void SafelyFlushAnalytics(Action flushAction)
+		{
+			try
+			{
+				flushAction();
+			}
+			catch (Exception e)
+			{
+				Logger.WriteEvent("Ignoring exception while flushing analytics on shutdown: " + e);
 			}
 		}
 

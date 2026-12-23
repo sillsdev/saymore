@@ -120,6 +120,24 @@ namespace SayMore.UI.ComponentEditors
 		}
 
 		/// ------------------------------------------------------------------------------------
+		/// <summary>
+		/// Re-hooks a control's save handler to match its current state (in particular, a
+		/// ComboBox's current DropDownStyle), without re-reading every bound control's value
+		/// from the file the way SetComponentFile does. Needed after code outside this class
+		/// rebuilds a bound control's own content (e.g. a ComboBox's DataSource/selection) in a
+		/// way that changes which handler it should use going forward: call SetIsBound(ctrl,
+		/// false) immediately before that rebuild (so the handler matching the control's state
+		/// *before* the rebuild can't fire while it's underway) and this immediately after (to
+		/// hook the one matching its state *after*).
+		/// </summary>
+		/// ------------------------------------------------------------------------------------
+		public void RebindControl(Control ctrl)
+		{
+			_extendedControls[ctrl] = true;
+			BindControl(ctrl);
+		}
+
+		/// ------------------------------------------------------------------------------------
 		[Localizable(false)]
 		[Category("BindingHelper Properties")]
 		public bool GetIsComponentFileId(Control ctrl)

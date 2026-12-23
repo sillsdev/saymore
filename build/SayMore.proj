@@ -221,10 +221,43 @@
   <Target Name="copyLibL10ns" DependsOnTargets="ResolvePalasoL10nsVersion">
     <Error Text="Palaso L10ns package missing. Expected at $(PalasoL10nsRootDir)"
         Condition="!Exists('$(PalasoL10nsRootDir)/SIL.libpalaso.l10ns.$(PalasoL10nsVersion).nupkg')" />
+
+    <!-- Only ship a Palaso.<locale>.xlf when SayMore itself has a matching translation
+         (DistFiles/SayMore.<locale>.xlf, checked into git). Otherwise the UI language picker
+         offers locales with no SayMore-specific translation at all. -->
     <ItemGroup>
-        <XliffFiles Include="$(PalasoL10nsRootDir)/content/**/*.xlf"/>
+      <_SayMoreXliffFiles Include="$(RootDir)/DistFiles/SayMore.*.xlf" />
     </ItemGroup>
-      <Copy SourceFiles="@(XliffFiles)"
+    <ItemGroup>
+      <_SayMoreXliffFiles>
+        <Locale>$([System.String]::Copy('%(Filename)').Substring(8))</Locale>
+      </_SayMoreXliffFiles>
+    </ItemGroup>
+    <PropertyGroup>
+      <_LocalesWithSayMoreTranslations>;@(_SayMoreXliffFiles->'%(Locale)', ';');</_LocalesWithSayMoreTranslations>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <_AllPalasoXliffFiles Include="$(PalasoL10nsRootDir)/content/**/*.xlf"/>
+    </ItemGroup>
+    <ItemGroup>
+      <_AllPalasoXliffFiles>
+        <Locale>$([System.String]::Copy('%(Filename)').Substring(7))</Locale>
+      </_AllPalasoXliffFiles>
+    </ItemGroup>
+    <ItemGroup>
+      <XliffFiles Include="@(_AllPalasoXliffFiles)"
+          Condition="$(_LocalesWithSayMoreTranslations.Contains(';%(_AllPalasoXliffFiles.Locale);'))" />
+    </ItemGroup>
+
+    <!-- Clear out any Palaso.*.xlf left from a previous build (e.g. a dev's local DistFiles from
+         before this filter existed) before copying the filtered set back in. -->
+    <ItemGroup>
+      <_PreviouslyCopiedPalasoXliffFiles Include="$(RootDir)/DistFiles/Palaso.*.xlf" />
+    </ItemGroup>
+    <Delete Files="@(_PreviouslyCopiedPalasoXliffFiles)" />
+
+    <Copy SourceFiles="@(XliffFiles)"
         DestinationFiles="@(XliffFiles->'$(RootDir)/DistFiles/%(Filename)%(Extension)')"
         SkipUnchangedFiles="true"/>
   </Target>

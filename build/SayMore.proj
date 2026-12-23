@@ -203,6 +203,26 @@
     <Delete Files="$(InstallerOutputDir)SayMoreInstaller.msi" TreatErrorsAsWarnings="false" />
   </Target>
 
+  <Target Name="GenerateBridgeAppcast">
+    <!-- Produces a standalone, correctly-versioned appcast.xml for publishing to this
+         project's legacy TeamCity artifact location only (the one still baked into
+         installations predating the move to GitHub Actions). TeamCity no longer builds
+         the installer itself, so this intentionally doesn't depend on Build/Installer:
+         it just patches the template with the version of whatever was actually built
+         and released via GitHub Actions, so existing installations can discover the new
+         release and fetch it from software.sil.org, same as the enclosure URL below has
+         always pointed to. This target (and the TeamCity build configuration that calls
+         it) can be retired once installations old enough to still be polling the legacy
+         URL are no longer a concern. -->
+    <MakeDir Directories="$(InstallerOutputDir)" ContinueOnError="true" />
+
+    <Copy SourceFiles="$(RootDir)\src\Installer\appcast.xml" DestinationFolder="$(InstallerOutputDir)" />
+
+    <FileUpdate File="$(InstallerOutputDir)appcast.xml"
+        Regex='VERSION_NUMBER'
+        ReplacementText="$(Version)" />
+  </Target>
+
   <Target Name="ResolvePalasoL10nsVersion">
     <!-- Read the version from SayMore.csproj's PackageReference so it can't drift out of sync with what NuGet actually restores. -->
     <XmlPeek XmlInputPath="$(SayMoreCsproj)"

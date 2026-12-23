@@ -276,6 +276,9 @@ namespace SayMore
 		/// constructed when tracking is turned on, but Flush() dereferences it
 		/// unconditionally). Flushing on shutdown is best-effort and must never prevent the
 		/// rest of shutdown (logging, project disposal) from completing.
+		///
+		/// TODO: Remove this guard once sillsdev/DesktopAnalytics.net#50 is fixed and we've
+		/// upgraded SIL.DesktopAnalytics past the fix.
 		/// </summary>
 		/// ------------------------------------------------------------------------------------
 		internal static void SafelyFlushAnalytics(Action flushAction)

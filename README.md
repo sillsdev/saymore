@@ -32,7 +32,7 @@ Every PR triggers a build and runs tests.
 Every commit on the main branch will produce a signed installer for user testing as desired.  Simply go to the Actions tab and find the Actions run for that commit if you want to download the installer.  The installer is attached to the run artifact.
 
 # Release Process
-To release a new version, just tag a commit on the main branch e.g. v3.7.5
+To release a new version, just tag a commit on the main branch (e.g. v3.7.5).
 This will trigger Github Actions to produce a Release with the signed installer attached
 
 # Release TODO

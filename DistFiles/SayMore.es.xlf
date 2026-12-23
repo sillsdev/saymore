@@ -87,6 +87,11 @@
         <target xml:lang="es-ES" state="final">Al menos una columna debe ser visible.</target>
         <note>ID: CommonToMultipleViews.ElementList.OneColumnMustBeVisibleMsg</note>
       </trans-unit>
+      <trans-unit id="CommonToMultipleViews.ElementList.SearchBoxCueBanner">
+        <source xml:lang="en">Filter</source>
+        <target xml:lang="es-ES" state="translated">Filtrar</target>
+        <note>ID: CommonToMultipleViews.ElementList.SearchBoxCueBanner</note>
+      </trans-unit>
       <trans-unit id="CommonToMultipleViews.FieldsAndValuesGrid.ColumnHeadings.Field" approved="yes">
         <source xml:lang="en">Field</source>
         <target xml:lang="es-ES" state="final">Campo</target>
@@ -3202,11 +3207,6 @@
         <target xml:lang="es-ES" state="final">Cancelar</target>
         <note>ID: DialogBoxes.UserInterfaceLanguageDlg.CancelButton</note>
       </trans-unit>
-      <trans-unit id="DialogBoxes.UserInterfaceLanguageDlg.HelpOnLocalizingLink" approved="yes">
-        <source xml:lang="en">Help on localization</source>
-        <target xml:lang="es-ES" state="final">Ayuda sobre localización</target>
-        <note>ID: DialogBoxes.UserInterfaceLanguageDlg.HelpOnLocalizingLink</note>
-      </trans-unit>
       <trans-unit id="DialogBoxes.UserInterfaceLanguageDlg.IWantToLocalizeLink" approved="yes">
         <source xml:lang="en">I want to localize SayMore for another language...</source>
         <target xml:lang="es-ES" state="final">Localizar SayMore...</target>
@@ -3221,11 +3221,6 @@
         <source xml:lang="en">OK</source>
         <target xml:lang="es-ES" state="final">Aceptar</target>
         <note>ID: DialogBoxes.UserInterfaceLanguageDlg.OKButton</note>
-      </trans-unit>
-      <trans-unit id="DialogBoxes.UserInterfaceLanguageDlg.ViewLocalizationsLink" approved="yes">
-        <source xml:lang="en">View SayMore localizations...</source>
-        <target xml:lang="es-ES" state="final">Ver localizaciones de SayMore...</target>
-        <note>ID: DialogBoxes.UserInterfaceLanguageDlg.ViewLocalizationsLink</note>
       </trans-unit>
       <trans-unit id="DialogBoxes.UserInterfaceLanguageDlg.WindowTitle" approved="yes">
         <source xml:lang="en">User Interface Language</source>
@@ -3307,10 +3302,30 @@
         <target xml:lang="es-ES" state="final">Uno o más de los idiomas hablados por los participantes incluidos se especifican de una manera que podría ser ambigua. Para cada uno de ellos, se le pedirá que identifique el idioma previsto.</target>
         <note>ID: General.NeedToDisambiguateLanguages</note>
       </trans-unit>
+      <trans-unit id="ListPanel._searchIcon_ToolTip_">
+        <source xml:lang="en">Filter sessions</source>
+        <target xml:lang="es-ES" state="translated">Filtrar sesiones</target>
+        <note>ID: ListPanel._searchIcon_ToolTip_</note>
+      </trans-unit>
       <trans-unit id="MainWindow.AutoCompleteValueGathererError" approved="yes">
         <source xml:lang="en">An error of type {0} occurred trying to gather information from file: {1}</source>
         <target xml:lang="es-ES" state="final">Ocurrió un error de tipo {0} intentando reunir información del archivo: {1}</target>
         <note>ID: MainWindow.AutoCompleteValueGathererError</note>
+      </trans-unit>
+      <trans-unit id="MainWindow.CloudFileProviderDetails">
+        <source xml:lang="en">This can happen when a project is stored in a cloud-synced folder and the syncing service is not currently running or has not finished syncing. Make sure the sync service is running and try again.</source>
+        <target xml:lang="es-ES" state="translated">Esto puede ocurrir cuando un proyecto se almacena en una carpeta sincronizada en la nube y el servicio de sincronización no se está ejecutando o no ha terminado de sincronizar. Asegúrese de que el servicio de sincronización se está ejecutando y vuelva a intentarlo.</target>
+        <note>ID: MainWindow.CloudFileProviderDetails</note>
+      </trans-unit>
+      <trans-unit id="MainWindow.CloudFileProviderDetailsWithProviderName">
+        <source xml:lang="en">This project is stored in a folder that syncs with {0}, and that service is not currently running or has not finished syncing. Make sure {0} is running and try again.</source>
+        <target xml:lang="es-ES" state="translated">Este proyecto se almacena en una carpeta que sincroniza con {0}, y ese servicio no se está ejecutando o no ha terminado de sincronizar. Asegúrese de que {0} se está ejecutando y vuelva a intentarlo.</target>
+        <note>ID: MainWindow.CloudFileProviderDetailsWithProviderName</note>
+      </trans-unit>
+      <trans-unit id="MainWindow.CloudFileProviderUnavailableMsg">
+        <source xml:lang="en">{0} could not open the {1} project because some of its files are currently unavailable.{2} For best reliability, we recommend keeping your working {0} projects on a local drive rather than a cloud-synced folder.</source>
+        <target xml:lang="es-ES" state="translated">{0} no pudo abrir el proyecto {1} porque algunos de sus archivos no están disponibles actualmente.{2} Para mayor fiabilidad, recomendamos mantener sus proyectos {0} en una unidad local en lugar de una carpeta sincronizada en la nube.</target>
+        <note>ID: MainWindow.CloudFileProviderUnavailableMsg</note>
       </trans-unit>
       <trans-unit id="MainWindow.ConfirmDeleteUserSettingsFile" approved="yes">
         <source xml:lang="en">Do you want to delete your user settings? (This will clear your most-recently-used project list, window positions, UI language settings, etc. It will not affect your SayMore project data.)</source>
@@ -3457,6 +3472,11 @@
         <target xml:lang="es-ES" state="final">&amp;Abrir o crear proyecto...</target>
         <note>ID: MainWindow._menuOpenProject</note>
       </trans-unit>
+      <trans-unit id="MainWindow._menuPrivacy">
+        <source xml:lang="en">&amp;Privacy Settings...</source>
+        <target xml:lang="es-ES" state="translated">&amp;Configuración de privacidad...</target>
+        <note>ID: MainWindow._menuPrivacy</note>
+      </trans-unit>
       <trans-unit id="MainWindow._menuProject" approved="yes">
         <source xml:lang="en">Pro&amp;ject</source>
         <target xml:lang="es-ES" state="final">&amp;Proyecto</target>
@@ -3546,6 +3566,11 @@
         <source xml:lang="en">Oral Translation Speaker</source>
         <target xml:lang="es-ES" state="final">Locutor de traducción oral</target>
         <note>ID: PeopleView.ContributionEditor.oral_translation_speaker</note>
+      </trans-unit>
+      <trans-unit id="PeopleView.ContributionEditor.speaker" sil:dynamic="true">
+        <source xml:lang="en">Speaker</source>
+        <target xml:lang="es-ES" state="translated">Locutor</target>
+        <note>ID: PeopleView.ContributionEditor.speaker</note>
       </trans-unit>
       <trans-unit id="PeopleView.FileList.AddPersonButtonToolTip" approved="yes">
         <source xml:lang="en">Add Files for the Person</source>
@@ -4272,15 +4297,15 @@
         <target xml:lang="es-ES" state="final">Restringido a los conservadores de la entidad</target>
         <note>ID: SessionsView.MetadataEditor.AccessProtocol.REAP.Entity curators</note>
       </trans-unit>
-      <trans-unit id="SessionsView.MetadataEditor.AccessProtocol.REAP.REAP users" sil:dynamic="true" approved="yes">
-        <source xml:lang="en">Restricted to REAP users</source>
-        <target xml:lang="es-ES" state="final">Restringido a usuarios de REAP</target>
-        <note>ID: SessionsView.MetadataEditor.AccessProtocol.REAP.REAP users</note>
-      </trans-unit>
       <trans-unit id="SessionsView.MetadataEditor.AccessProtocol.REAP.Public" sil:dynamic="true" approved="yes">
         <source xml:lang="en">Public</source>
         <target xml:lang="es-ES" state="final">Público</target>
         <note>ID: SessionsView.MetadataEditor.AccessProtocol.REAP.Public</note>
+      </trans-unit>
+      <trans-unit id="SessionsView.MetadataEditor.AccessProtocol.REAP.REAP users" sil:dynamic="true" approved="yes">
+        <source xml:lang="en">Restricted to REAP users</source>
+        <target xml:lang="es-ES" state="final">Restringido a usuarios de REAP</target>
+        <note>ID: SessionsView.MetadataEditor.AccessProtocol.REAP.REAP users</note>
       </trans-unit>
       <trans-unit id="SessionsView.MetadataEditor.AccessProtocol.REAP.Strategic partners" sil:dynamic="true" approved="yes">
         <source xml:lang="en">Restricted to Strategic partners</source>
@@ -5246,6 +5271,21 @@
         <source xml:lang="en">Fewer values than requested were found in\n{0}.\nFile may be corrupt. Requested values: {1}. Actual values returned: {2}</source>
         <target xml:lang="es-ES" state="final">Se encontraron menos valores que los que se solicitaba en\n{0}.\nEl archivo puede estar dañado. Valores solicitados: {1}. Valores reales devueltos: {2}</target>
         <note>ID: SoundFileUtils.UnexpectedEndOfStream</note>
+      </trans-unit>
+      <trans-unit id="UILanguageDlg._btnReset">
+        <source xml:lang="en">Reset</source>
+        <target xml:lang="es-ES" state="translated">Reiniciar</target>
+        <note>ID: UILanguageDlg._btnReset</note>
+      </trans-unit>
+      <trans-unit id="UILanguageDlg._lblScaleRecommendationHint">
+        <source xml:lang="en">Text in this language is often more legible at a larger scale.</source>
+        <target xml:lang="es-ES" state="translated">El texto en este idioma a menudo es más legible a una escala mayor.</target>
+        <note>ID: UILanguageDlg._lblScaleRecommendationHint</note>
+      </trans-unit>
+      <trans-unit id="UILanguageDlg._lblTextScale">
+        <source xml:lang="en">Scale UI Text by (%):</source>
+        <target xml:lang="es-ES" state="translated">Escalar texto de interfaz por (%):</target>
+        <note>ID: UILanguageDlg._lblTextScale</note>
       </trans-unit>
       <trans-unit id="WritingSystemDlg.AnotherLanguage" approved="yes">
         <source xml:lang="en">Another language used by {0}</source>

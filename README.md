@@ -32,8 +32,5 @@ Every PR triggers a build and runs tests.
 Every commit on the main branch will produce a signed installer for user testing as desired.  Simply go to the Actions tab and find the Actions run for that commit if you want to download the installer.  The installer is attached to the run artifact.
 
 # Release Process
-To release a new version, just tag a commit on the main branch e.g. v3.7.5
-This will trigger Github Actions to produce a Release with the signed installer attached
-
-# Release TODO
-Implement the "publish" process in GHA (currently working only on TeamCity), which builds SayMore, makes and installer, rsyncs it to the distribution server, and writes out a little bit of html which the [SayMore download page](https://software.sil.org/saymore/download/) then displays to the user. It also creates a build artifact that enables the SayMore program to check to see whether a newer version is available.
+To release a new version, just tag a commit on the main branch (e.g. v3.7.5).
+This triggers GitHub Actions to build the signed installer, create a draft GitHub Release, and (for tag pushes) publish the installer, release notes, and `appcast.xml` via SFTP to the location the [SayMore download page](https://software.sil.org/saymore/download/) and the app's own in-app update checker both read from.

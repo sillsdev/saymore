@@ -124,6 +124,7 @@ jobs:
             output/installer/appcast.xml
             output/releasenotes.download_info
             output/ReleaseNotes.htm
+            DistFiles/ReleaseNotes.md
 
       - name: Create release
         if: ${{ startsWith(github.ref, 'refs/tags/v') }}
@@ -137,6 +138,15 @@ jobs:
             output/ReleaseNotes.htm
           draft: true
           generate_release_notes: true
+
+  # See publish-software-sil-org.yml for what this does. Only runs for tag builds.
+  publish_to_software_sil_org:
+    name: Publish to software.sil.org
+    needs: build_test
+    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    uses: ./.github/workflows/publish-software-sil-org.yml
+    secrets: inherit
+
   report:
     name: Test Report
     needs: build_test

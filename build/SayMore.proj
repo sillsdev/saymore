@@ -203,6 +203,81 @@
     <Delete Files="$(InstallerOutputDir)SayMoreInstaller.msi" TreatErrorsAsWarnings="false" />
   </Target>
 
+  <Target Name="GenerateBridgeAppcast" DependsOnTargets="CheckPrerequisites">
+    <!-- Produces a standalone, correctly-versioned appcast.xml for publishing to this
+         project's legacy TeamCity artifact location only (the one still baked into
+         installations predating the move to GitHub Actions). TeamCity no longer builds
+         the installer itself, so this intentionally doesn't depend on Build/Installer:
+         it just patches the template with the version of whatever was actually built
+         and released via GitHub Actions, so existing installations can discover the new
+         release and fetch it from software.sil.org, same as the enclosure URL below has
+         always pointed to. This target (and the TeamCity build configuration that calls
+         it) can be retired once installations old enough to still be polling the legacy
+         URL are no longer a concern. -->
+
+    <!-- FileUpdate (used below) comes from $(SILBuildTasksProps), imported near the top of
+         this file only if that package is already on disk (Exists is checked once, when
+         this project is first parsed). On a fresh checkout it isn't there yet, so unlike
+         every other target that uses FileUpdate, this one can't just depend on
+         RestoreLocalPackages: that target unconditionally restarts into BuildInternal (a
+         full solution rebuild), which this lightweight target deliberately avoids. Instead,
+         install just the package FileUpdate needs, then restart into the target below in a
+         fresh process so the import above actually fires. (MSBuild treats a target
+         restarting into itself by name as a circular dependency, hence the separate target
+         name.) DependsOnTargets="CheckPrerequisites" above is needed too: NuGet.exe itself
+         is gitignored and not present on a fresh checkout.
+
+         Capture the decision into a property before installing anything: Exists(...) used
+         directly as each task's Condition would be re-evaluated live against the file system
+         at that task's turn, so as soon as the Exec below installs the package, the very next
+         Condition would see it already there and skip the restart, falling through to
+         CallTarget in this same, already-evaluated project instance, where the Import's own
+         Condition (checked once, when this instance was first parsed, before the package
+         existed) already resolved false, forever, so FileUpdate is still not registered. -->
+    <PropertyGroup>
+      <_BridgeAppcastNeedsRestart Condition="!Exists('$(SILBuildTasksProps)')">true</_BridgeAppcastNeedsRestart>
+    </PropertyGroup>
+    <Exec Command='$(NuGetCommand) install SIL.BuildTasks -PreRelease -ExcludeVersion -Source "$(PackageSources)" -OutputDirectory "$(LocalPackagesRoot)"' Condition="'$(_BridgeAppcastNeedsRestart)' == 'true'" />
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="GenerateBridgeAppcastCore" Properties="Configuration=$(Configuration);_RestartBuildMarker=1" Condition="'$(_BridgeAppcastNeedsRestart)' == 'true'" />
+    <CallTarget Targets="GenerateBridgeAppcastCore" Condition="'$(_BridgeAppcastNeedsRestart)' != 'true'" />
+  </Target>
+
+  <Target Name="GenerateBridgeAppcastCore">
+    <!-- $(Version) always has a value by the time any target here runs: the top-level
+         PropertyGroup in this file defaults it to the meaningless placeholder "1.0.0" if
+         nothing else set it, so (unlike Glyssen's/HearThis's bridge target) "is $(Version)
+         empty" can't signal "wasn't explicitly supplied for this bridge run": it's never
+         empty. Use a dedicated property instead, and prefer the exact release tag at HEAD
+         unless that property was explicitly passed: correct here specifically, because this
+         target's whole job is to describe whatever was just tagged and released via GitHub
+         Actions, so the CI agent must be building that same tagged commit. -->
+    <Exec Command="git describe --tags --exact-match"
+      WorkingDirectory="$(RootDir)"
+      ConsoleToMSBuild="true"
+      IgnoreExitCode="true"
+      Condition="'$(BridgeAppcastVersion)' == ''">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_BridgeAppcastReleaseTag" />
+      <Output TaskParameter="ExitCode" PropertyName="_BridgeAppcastGitDescribeExitCode" />
+    </Exec>
+
+    <!-- ConsoleOutput above merges stderr in too, so on failure it holds git's "fatal:"
+         message rather than a tag; only trust it once the exit code confirms success. -->
+    <PropertyGroup Condition="'$(BridgeAppcastVersion)' == '' AND '$(_BridgeAppcastGitDescribeExitCode)' == '0'">
+      <BridgeAppcastVersion>$(_BridgeAppcastReleaseTag.Trim().TrimStart('v'))</BridgeAppcastVersion>
+    </PropertyGroup>
+
+    <Error Condition="'$(BridgeAppcastVersion)' == ''"
+      Text="Could not determine a version: HEAD is not exactly on a release tag (vX.Y.Z), and BridgeAppcastVersion wasn't otherwise supplied." />
+
+    <MakeDir Directories="$(InstallerOutputDir)" ContinueOnError="true" />
+
+    <Copy SourceFiles="$(RootDir)\src\Installer\appcast.xml" DestinationFolder="$(InstallerOutputDir)" />
+
+    <FileUpdate File="$(InstallerOutputDir)appcast.xml"
+        Regex='VERSION_NUMBER'
+        ReplacementText="$(BridgeAppcastVersion)" />
+  </Target>
+
   <Target Name="ResolvePalasoL10nsVersion">
     <!-- Read the version from SayMore.csproj's PackageReference so it can't drift out of sync with what NuGet actually restores. -->
     <XmlPeek XmlInputPath="$(SayMoreCsproj)"

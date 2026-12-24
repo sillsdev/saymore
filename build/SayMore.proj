@@ -225,10 +225,21 @@
          fresh process so the import above actually fires. (MSBuild treats a target
          restarting into itself by name as a circular dependency, hence the separate target
          name.) DependsOnTargets="CheckPrerequisites" above is needed too: NuGet.exe itself
-         is gitignored and not present on a fresh checkout. -->
-    <Exec Command='$(NuGetCommand) install SIL.BuildTasks -PreRelease -ExcludeVersion -Source "$(PackageSources)" -OutputDirectory "$(LocalPackagesRoot)"' Condition="!Exists('$(SILBuildTasksProps)')" />
-    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="GenerateBridgeAppcastCore" Properties="Configuration=$(Configuration)" Condition="!Exists('$(SILBuildTasksProps)')" />
-    <CallTarget Targets="GenerateBridgeAppcastCore" Condition="Exists('$(SILBuildTasksProps)')" />
+         is gitignored and not present on a fresh checkout.
+
+         Capture the decision into a property before installing anything: Exists(...) used
+         directly as each task's Condition would be re-evaluated live against the file system
+         at that task's turn, so as soon as the Exec below installs the package, the very next
+         Condition would see it already there and skip the restart, falling through to
+         CallTarget in this same, already-evaluated project instance, where the Import's own
+         Condition (checked once, when this instance was first parsed, before the package
+         existed) already resolved false, forever, so FileUpdate is still not registered. -->
+    <PropertyGroup>
+      <_BridgeAppcastNeedsRestart Condition="!Exists('$(SILBuildTasksProps)')">true</_BridgeAppcastNeedsRestart>
+    </PropertyGroup>
+    <Exec Command='$(NuGetCommand) install SIL.BuildTasks -PreRelease -ExcludeVersion -Source "$(PackageSources)" -OutputDirectory "$(LocalPackagesRoot)"' Condition="'$(_BridgeAppcastNeedsRestart)' == 'true'" />
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="GenerateBridgeAppcastCore" Properties="Configuration=$(Configuration);_RestartBuildMarker=1" Condition="'$(_BridgeAppcastNeedsRestart)' == 'true'" />
+    <CallTarget Targets="GenerateBridgeAppcastCore" Condition="'$(_BridgeAppcastNeedsRestart)' != 'true'" />
   </Target>
 
   <Target Name="GenerateBridgeAppcastCore">
